@@ -21,6 +21,16 @@ date: 2026-04-01
 - 并发模型高效，协程是用户态轻量线程
 - 自动垃圾回收，无需C++那样需要进行内存管理
 
+**for** 
+
+使用 for range 的时候，变量的内存地址在 1.22 之前不发生变化，但是在 1.22 之后会发生变化，**每次迭代都会重新生成迭代变量**
+
+**unsafe.Pointer**
+
+Go 的通用指针类型，可以和任意类型的指针相互转换，其不受 GC 类型约束但受 GC 追踪，但普通指针受 GC 管理和类型约束
+
+unsafe.Pointer 和 uintptr 可以相互转换，因为普通指针不能做算术运算，但 uintptr 可以。unsafe.Pointer 指向的内存不会被错误回收，而 uintptr 只是一个整数，GC 无法把他解析成内存地址，即使其存储着对象 X 的地址，对象 X 也可能被回收
+
 ### Channel
 
 **CSP模型**：**Go中不通过共享内存通信，而是通过通信实现内存共享**
@@ -185,7 +195,7 @@ func printRecover() {
 }
 ```
 
-defer语句注册时，**参数立即求值，但函数体延迟到所在函数返回前才执行**，且defer是先进后出的，执行在 **return 语句给返回值赋值之后、函数真正返回给调用者之前**
+defer语句注册时，**参数立即求值，但函数体延迟到所在函数返回前才执行**，且defer是先进后出的，执行在 **return 语句给返回值赋值之后、函数真正返回给调用者之前**，也就是说 defer 改不了**匿名返回值**，但可以改**命名返回值**
 
 
 ```go
@@ -207,11 +217,15 @@ func demo() {
 // A: 1
 ```
 
+**如果函数使用了命名返回值，defer中修改返回值会影响结果，如果使用匿名返回值，则不会修改结果**
+
 **for里面滥用defer**：defer 不会在每轮循环结束时执行，而是全部堆积到函数返回时才执行
 
 - 导致资源泄漏
-- 导致内存暴涨
+- 导致内存暴涨，每执行一次 defer，协程上就会分配一个结构体
 - 锁无法及时释放
+
+
 
 
 ### nil
@@ -333,7 +347,10 @@ Go语言函数的多返回值是通过在**函数调用栈帧上预留空间并�
 
 `map`并不是线程安全的，如果两个协程同时写一个`map`，程序会直接 `panic`
 
-遍历是**完全随机**的
+- 底层有一个**标志位**`hashWriting`，写的时候会设置这个标志位，写完清除
+  - 若另一个协程检查到这个标志位，会抛出致命错误，无法recover捕获
+- 遍历是**完全随机**的
+- 无法对 key 和 value 取址，因为扩容后地址会失效
 
 **底层实现**
 
@@ -408,6 +425,14 @@ $$\text{LocalFactor} = \frac{\text{count}}{2^B}$$
 
 ### 三色标记
 
+Go 语言使用的是**无分代（对象没有代际之分）、不整理（回收过程中不对对象进行移动与整理）、并发（与用户代码并发执行）的三色标记清扫算法**
+
+**GC 的根对象包括**
+
+- 全局变量
+- 每个协程的执行栈
+- 寄存器
+
 **白色**：不可达对象，需要进行GC
 
 **灰色**：中间状态对象，它内部引用的其他对象还没被检查完
@@ -464,7 +489,7 @@ $$\text{LocalFactor} = \frac{\text{count}}{2^B}$$
 
 **核心**：
 
-- 初始进行一次短暂的STW，**将栈上的对象全部标黑**
+- **栈上的对象在并发扫描后全部标黑**
 - 在堆上把旧引用和新引用的对象**涂灰**
 - GC期间把**栈上新创建的对象涂黑**
 
@@ -495,6 +520,13 @@ $$\text{LocalFactor} = \frac{\text{count}}{2^B}$$
 分配在堆上，属于内存逃逸的典型场景。因为外部函数返回，其栈帧也会被销毁，因此外部函数的局部变量在外部函数返回后不可能存活。编译器会做分析，发现闭包函数引用了可能被销毁的局部变量，就会把这个变量放在堆上，防止出现错误
 
 但是如果这个局部变量的生命周期没有超出栈帧，那么编译器就不会把这个局部变量放在堆上，需要根据具体场景去进行分析
+
+**避免内存逃逸的方法**
+
+- 函数尽量返回值而不是指针
+- 避免 interface 的滥用
+- 闭包里尽量不引用并修改外部局部变量
+- 切片和 map 预设置合理容量，避免动态扩容
 
 
 ### Go Runtime
@@ -697,3 +729,292 @@ Go 内存管理的基本单位，是一段连续的页，会被切分成固定�
 - `mcache`持有从`mcentral`申请的`mspan`，用完了就会向`mcentral`申请新的
 - `mcentral`按规格管理`mspan`的链表，负责把有空间的`mspan`交给`mcache`
 - 当`mcentral`没有可用的`mspan`时，它会向`mheap`申请页，由`mheap`切分出新的`mspan`下发
+
+
+**内存泄漏的情况**
+
+- 协程泄露：协程完成任务后没有退出
+- 通道泄露：生产者结束发送任务但没有关闭通道，消费者那边会一直等待
+- slice引用大数组：slice引用一个大数组的小部分时，大数组无法被 GC 回收
+- map元素过多：map使用标记删除，map曾经很大但现在元素很少，内存占用也会很大
+- 定时器未停止
+
+
+
+### 设计模式
+
+#### 策略模式
+
+抽象化成一个统一接口，然后让每个类实现这个接口，最后让调度员切换策略
+
+```go
+type Strategy interface {
+  Do() string
+}
+
+type Subway struct {}
+func(s *Subway) Do() string {
+  return "坐地铁"
+}
+
+
+type Taxi struct {}
+func(t *Taxi) Do() string {
+  return "打车"
+}
+
+type Bike struct{}
+func(b *Bike) Do() string {
+  return "骑单车"
+}
+
+type Commuter struct {
+  str Strategy
+}
+
+func (c *Commuter) SetStrategy(s Strategy){
+  c.str = s
+}
+func (c *Commuter) Way() string {
+  return c.str.Do()
+}
+
+func main() {
+  c := &Commuter{str: Subway{}}
+  fmt.Println(c.Way())
+
+  // 切换策略
+  c.SetStrategy(Taxi{})
+  fmt.Println(c.Way())
+}
+
+```
+
+
+#### 单例模式
+
+保证全局只有一个实例，并提供一个访问点，go 里面用`sync.Once`
+
+```go
+var (
+  instance *DB
+  once sync.Once
+)
+
+func GetInstance() *DB {
+    once.Do(func() {
+        instance = &DB{ /* 初始化，可能耗时 */ }
+    })
+    return instance
+}
+```
+
+
+#### 装饰器模式
+
+接收原函数，在调用原函数的前后加入新逻辑，返回这个新函数
+
+```go
+func WithTiming(f func()) func() {
+    return func() {
+        start := time.Now()
+        f()
+        fmt.Println(time.Since(start))
+    }
+}
+```
+**对象装饰器模式**，装饰器和原对象实现同一个接口，装饰器内部持有原对象，使用时加入自定义逻辑并调用原对象方法
+
+```go
+// 1. 统一接口
+type Doer interface {
+    Do() string
+}
+
+// 2. 原对象
+type Real struct{}
+func (r *Real) Do() string { return "干活" }
+
+// 3. 装饰器：实现同一接口 + 持有原对象
+type LogDecorator struct {
+    inner Doer          // 持有被装饰对象
+}
+func (d *LogDecorator) Do() string {
+    fmt.Println("开始")       // 前半
+    result := d.inner.Do()   // 调原对象（或下一层装饰器）
+    fmt.Println("结束")       // 后半
+    return result
+}
+
+// 使用
+var d Doer = &LogDecorator{inner: &Real{}}
+d.Do()
+```
+
+
+#### 适配器模式
+
+通过加一层适配器（中间层），让第三方方法的方法和业务代码的接口匹配
+
+```go
+// 业务代码
+type Store interface {
+    Save(k, v string) error
+}
+type Adapter struct {
+    client *ThirdPartyClient   // 手里拿着那个"口对不上"的东西
+}
+
+func (a *Adapter) Save(k, v string) error {
+    return a.client.PutData(k, v)   // 把 Save 翻译成 PutData
+}
+```
+
+#### 责任链模式
+
+将多个处理器串成一条链，请求从链头出去，每个处理器进行判断，能处理就进行处理，否则传给下一个，直到有人处理或链条走完
+
+```go
+type Handler interface {
+  SetNext(Handler)
+  Handle(days int) string
+}
+
+type BaseHandler struct {
+  next Handler
+}
+
+func (b *BaseHandler) SetNext(h Handler) { b.next = h }
+func (b *BaseHandler) PassToNext(days int) string {
+    if b.next != nil {
+        return b.next.Handle(days)   // 传给下一个
+    }
+    return "无人能处理"
+}
+
+
+// 组长：<=1 天能批
+type TeamLead struct{ BaseHandler }
+func (t *TeamLead) Handle(days int) string {
+    if days <= 1 {
+        return "组长批准"
+    }
+    return t.PassToNext(days)   // 批不了，往下传
+}
+
+// 经理：<=3 天能批
+type Manager struct{ BaseHandler }
+func (m *Manager) Handle(days int) string {
+    if days <= 3 {
+        return "经理批准"
+    }
+    return m.PassToNext(days)
+}
+
+// 总监：<=7 天能批
+type Director struct{ BaseHandler }
+func (d *Director) Handle(days int) string {
+    if days <= 7 {
+        return "总监批准"
+    }
+    return d.PassToNext(days)
+}
+
+lead, mgr, dir := &TeamLead{}, &Manager{}, &Director{}
+lead.SetNext(mgr)   // 组长 -> 经理
+mgr.SetNext(dir)    // 经理 -> 总监
+
+lead.Handle(1)   // 组长批准
+lead.Handle(3)   // 经理批准
+lead.Handle(7)   // 总监批准
+lead.Handle(30)  // 无人能处理
+
+```
+
+
+#### 工厂模式
+
+将创建对象这件事从使用方抽离出来，交给专门的工厂负责，使用方不关心对象怎么 new 出来，只说我要什么
+
+**简单工厂**
+
+```go
+type Pay interface {
+    Pay(amount int) string
+}
+
+type Alipay struct{}
+func (a *Alipay) Pay(n int) string { return fmt.Sprintf("支付宝支付 %d", n) }
+
+type Wechat struct{}
+func (w *Wechat) Pay(n int) string { return fmt.Sprintf("微信支付 %d", n) }
+
+// 简单工厂
+func NewPay(kind string) (Pay, error) {
+    switch kind {
+    case "alipay":
+        return &Alipay{}, nil
+    case "wechat":
+        return &Wechat{}, nil
+    default:
+        return nil, fmt.Errorf("未知支付方式: %s", kind)
+    }
+}
+
+// 使用方只依赖 Pay 接口
+p, _ := NewPay("alipay")
+p.Pay(100)
+```
+
+**工厂方法**：每种产品配备一个专属工厂
+
+```go
+type Pay interface { Pay(int) string }
+
+type PayFactor interface {
+  Create() Pay
+}
+
+// 1
+type Alipay struct{}
+func (a *Alipay) Pay(n int) string { return fmt.Sprintf("支付宝 %d", n) }
+
+type AlipayFactory struct{}
+func (AlipayFactory) Create() Pay { return &Alipay{} }
+
+// 2
+type Wechat struct{}
+func (w *Wechat) Pay(int) string {
+  return fmt.Sprintf("微信 %d", n)
+}
+type WechatFactory struct{}
+func (WechatFactory) Create() Pay { return &Wechat{} }
+
+// 使用
+var f PayFactory = AlipayFactor{}
+p := f.create()
+p.Pay(100)
+```
+
+
+### 微服务治理
+
+
+#### 限流
+
+当请求量超过系统的处理上限时，拒绝多余请求，保证系统稳定运行
+
+**限流算法**
+
+- 固定窗口：维护计数器，记录这个窗口接受请求的次数。次数少于限流阈值，允许访问；次数大于限流阈值，拒绝访问；时间窗口过去之后，计数器清零
+- 滑动窗口
+- 漏桶算法：请求先进入固定容量桶中，后台以绝对恒定的速率流出处理，桶满则溢出拒绝
+- 令牌桶：系统以恒定速率往桶里放令牌，请求拿到令牌才放行，否则拒绝
+
+#### 熔断
+
+当调用下游微服务或者组件**响应极慢或者持续报错**时，主动断开下游请求，直接快速返回失败，防止自身的 Goroutine 和连接池被耗尽
+
+#### 降级
+
+弃车保帅，主动关闭或者简化非核心功能，把有限的CPU、数据库连接、带宽等集中留给核心交易链路

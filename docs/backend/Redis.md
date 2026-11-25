@@ -209,182 +209,7 @@ Redis的key允许有多个单词形成层级结构，多个单词之间用`':'`�
 
 **注意：所有的排名都是默认升序，如果要降序则在命令的Z后面添加REV即可**
 
-### Jedis
 
-一个Java形式的**Redis客户端**
-
-使用步骤：
-
-1. 引入依赖
-
-```XML
-<dependency>
-	<groupId>redis.clients</groupId>
-    <artifactId>jedis</artifactId>
-    <version>3.7.0</version>
-</dependency>
-```
-
-2. 建立连接
-
-```java
-private Jedis jedis;
-
-void setup(){
-    // 建立连接
-    jedis = new Jedis("ip",端口号);
-    // 设置密码
-    jedis.auth(密码);
-    // 选择数据库
-    jedis.select(0);
-}
-```
-
-3. 进行使用
-4. 释放资源
-
-```java
-void tearDown(){
-    if(jedis != null){
-        // 关闭连接
-        jedis.close();
-    }
-}
-```
-
-#### Jedis连接池
-
-Jedis本身是**线程不安全**的，并且**频繁创建和销毁线程会有性能损耗**，因此应该使用Jedis连接池代替Jedis的直连方式
-
-```java
-public class JedisConnectFactory{
-    private static final JedisPool jedisPool;
-    
-    static{
-        // 配置连接池
-        JedisPoolConfig poolConfig = new JedisPoolConfig();
-        // 最大连接数
-        poolConfig.setMaxTotal(8);
-        // 最大空闲连接
-        poolConfig.setMaxIdle(8);
-        // 最小空闲连接
-        poolConfig.setMinIdle(0);
-        // 最大等待时间
-        poolConfig.setMaxWaitMillis(1000);
-        // 创建连接对象
-        jedisPool = new JedisPool(poolConfig,主机名,端口,超时时间,密码);
-    }
-    public static Jedis getJedis(){
-        return jedisPool.getResource();
-    }
-}
-```
-
-### Spring Data Redis
-
-是Spring中数据操作的模块，包含对各种数据库的集成
-
-- 底层是基于`Letture`和`Jedis`的
-- 支持`Redis`哨兵和集群以及发布订阅模型
-- 支持基于`Letture`的响应式编程
-
-**常用API**
-
-- `redisTemplate.opsForValue()`：操作`String`类型数据
-
-- `redisTemplate.opsForHash()`：操作`Hash`类型数据
-- `redisTemplate.opsForList()`：操作`List`类型数据
-- `redisTemplate.opsForSet()`：操作`Set`类型数据
-- `redisTemplate.opsForZSet()`：操作`SortedSet`类型数据
-- `redisTemplate`：通用命令
-  - 可以在存入数据的时候设置有效期，**需要通过`TimeUnit`指定单位**
-  - 也可以通过`.expire`设置有效期，里面要填入键名，并需要通过`TimeUnit`指定单位
-
-
-**使用步骤**
-
-1. 引入依赖：`SpringBoot`默认装配了`SpringDataRedis`，默认使用的连接池是`Letture`
-
-```xml
-<!--连接池依赖-->
-<dependency>
-	<groupId>org.apache.commons</groupId>
-    <artifactId>commons-pool2</artifactId>
-</dependency>
-```
-
-2. 引入配置
-
-```yml
-spring:
- redis:
-  host:
-  post:
-  password:
-  letture:
-   pool:
-    max-active:
-    max-idle:
-    min-idle:
-    max-wait:
-```
-
-3. 注入`RedisTemplate`
-
-```java
-@Autowired
-private RedisTemplate redisTemplate;
-```
-
-4. 进行使用
-
-#### 序列化
-
-`RedisTemplate`可以接收**任意`Object`作为值写入Redis**，写入前会把`Object`**序列化成字节形式**（默认采用JDK序列化），得到的结果如下
-
-![image-20250908160754439](/screenshot/backend/image-20250908160754439.png)
-
-**缺点**：
-
-- 可读性差
-- 内存占用较大
-
-**解决方法：改变`RedisTemplate`的序列化方式**
-
-- `key`使用`StringRedisSerializer`序列化器进行`String`序列化
-
-- `value`使用`GenericJackson2JsonRedisSerializer`序列化器进行`Json`反序列化
-
-  - 使用这种方式在存储的时候需要在Redis里面**额外存储**类的路径，进行**反序列化**的时候才能根据这**个路径找到类的字节码文件**从而进行反序列化
-
-  - 为了节省内存空间，并不会使用`Json`序列化器来处理value，而是统一使用`String`序列化器，要求只存储`String`类型的key和value，需要存储Java对象的时候**手动进行对象的序列化和反序列化**
-
-    ```java
-    // 依赖注入
-    @Autowired
-    private StringRedisTemplate stringRedisTemplate;
-    // Json工具
-    private String final ObjectMapper mapper = new ObjectMapper();
-    void testStringTemplate(){
-        // 准备对象
-        User user = new User("虎哥",18);
-        // 手动序列化
-        String json = mapper.writeValueAsString(user);
-        // 导入一条数据到redis
-        stringRedisTemplate.opsForValue().set("user:200",json);
-        // 读取数据
-        String val = stringRedisTemplate.opsForValue().get("user:200");
-        // 反序列化
-        User user1 = mapper.readValue(val,User.class);
-    }
-    ```
-
-    - Spring默认提供了一个`StringRedisTemplate`类，**它的key和value的序列化方式默认就是String方式，不用我们自定义序列化方式**
-
-#### 操作Hash类型
-
-- `.put()`：插入数据
-- `.entries()`：获取value的全部键值对
 
 ## 实战
 
@@ -467,6 +292,14 @@ private RedisTemplate redisTemplate;
 
 ![image-20250920102730424](/screenshot/backend/image-20250920102730424.png)
 
+**一致性哈希 + Singleflight**
+
+一致性哈希是通过维护一个**哈希环**，对 key 进行哈希后找到其在哈希环的一个位置，然后顺时针向后找到第一个节点，这个 key 就归属于这个节点
+
+通过一致性哈希针对同一个 key 的所有请求路由到同一个服务节点上，同时使用 **Singleflight 模式**让只有一个请求去查库
+
+但当节点扩缩容时，一部分的 key 的流量会从老节点转到新节点，出现分布式并发问题。可以采取新节点静默机制，**对于缓存采取只读不写，甚至直接穿透的策略**，这样使用短暂的性能损耗，避开了新老节点并发写缓存导致数据不一致的风险
+
 
 ### 缓存管理模式
 
@@ -504,46 +337,32 @@ private RedisTemplate redisTemplate;
     - 第二次删除缓存
   - **订阅数据库 Binlog + 消息队列**：业务只负责更新MySQL，使用中间件伪装 MySQL 的从节点监听主节点的 Binlog，发生变化时将变更信息丢入消息队列，消费者监听消息队列，执行更新Redis的操作
 
+### 缓存与数据不一致
 
-#### 代码
+**不一致的两个原因**
 
-在写Redis的通用工具类的时候，可以使用泛型来实现工具类
+- 并发场景下请求时序错乱
+- 操作的部分失败
 
-- 不知道传入的对象是什么类，使用泛型接收
-- 不知道传入的id是什么类，用泛型接收
-- 不知道要对哪个数据库进行操作，用`Function`接收
-  - `Function<ID,R>`表示传入类型为`ID`的参数，返回类型为`R`的值
-  - 在工具类里面用`.apply(参数)`进行方法执行
-  - 在调用工具类的地方**使用匿名内部类对Function进行方法重写（也可以用lambda表达式）**
-- 不知道要反序列化成什么类型，用`Class<R>`泛型接收
+解决办法百花齐放，但具体用什么方法还需要根据业务来确定，是需要强一致性还是最终一致性，**方法不能脱离业务**
 
-```java
-public <R,ID> R querywithPassThrough(String keyPrefix, ID id, Class<R> type, Function<ID,R> dbFallback,Long time, TimeUnit timeUnit) {
-        String key = keyPrefix + id;
+比较常见的就是延迟双删，这是针对旁路缓存数据不一致的解决办法，除此之外，还有其他的解决办法，比如使用 Canal 这样的组件去订阅 MySQL 的 binlog 然后去更新缓存等方法
 
-        // 尝试从redis查询商户缓存
-        String json = stringRedisTemplate.opsForValue().get(RedisConstants.CACHE_SHOP_KEY + id);
-        // 判断是否存在，不满足这个条件的话要不就是Null，要不就是空字符串
-        if (StrUtil.isNotBlank(json)) {
-            // 存在，直接返回
-            return JSONUtil.toBean(json, type);
-        }
-        // 判断是否是空值（空字符串）
-        if(json != null){
-            return null;
-        }
-        // 不存在，去数据库查询
-        R r  = dbFallback.apply(id);
-        // 不存在，数据库查询不到，缓存空字符串并返回错误
-        if(r==null){
-            stringRedisTemplate.opsForValue().set(RedisConstants.CACHE_SHOP_KEY + id,"",RedisConstants.CACHE_NULL_TTL,TimeUnit.MINUTES);
-            return null;
-        }
-        // 写入redis
-        this.set(key, r, time, timeUnit);
-        return r;
-    }
-```
+**乐观锁与版本号**
+
+给数据维护一个版本号或者时间戳字段，每次要更新时都必须保证**新数据的版本号大于已有数据的版本号**，为了保证比较和更新这俩个步骤的原子性，可以用 redis 的 lua 脚本实现
+
+**分布式锁**
+
+更新缓存时加分布式锁，将并行的请求改为串行化，会带来性能的损耗，但可以增强缓存与数据库的一致性
+
+- 先提交数据库事务，后分布式锁删缓存
+
+先提交数据库事务，再使用分布式锁删除缓存，同时**读请求也需要加分布式锁，并在锁内 Double-Check 一次缓存**，防止并发问题产生
+
+- 先删缓存，后提交事务
+
+开启事务，执行业务逻辑，再获取分布式锁删除缓存，然后提交事务，最后释放锁，这样是接近强一致的，但有个问题是超时，在数据库事务内部持有锁并进行网络调用，如果分布式锁被抢占了，就会导致长事务。**长事务是数据库的大忌，会导致连接池耗尽、锁竞争加剧，甚至引发大规模的超时回滚**
 
 ### 全局唯一ID生成器
 
@@ -645,103 +464,6 @@ Redis提供了Lua脚本，在一个脚本中编写多条Redis命令，**确保�
 - 写静态代码块**指定脚本路径以及返回的数据类型**
 
 - 使用`stringRedisTemplate`的`execute`方法执行脚本
-
-
-### Redisson
-
-基于`setnx`实现的**分布式锁**存在下面问题：
-
-- **不可重入：​​​​**同一个线程无法多次获取同一把锁
-- **不可重试：​​​​**获取锁只尝试一次就返回，没有重试机制
-- **主从一致性**：主从同步存在延迟
-
-Redisson是一个在Redis基础上实现的**Java驻内存数据网络（数据存储在内存中的分布式存储系统）**，**提供了一系列的分布式的Java常用对象与许多分布式服务**
-
-**使用步骤**
-
-1. 导入Maven依赖
-
-```xml
-<dependency>
-            <groupId>org.redisson</groupId>
-            <artifactId>redisson</artifactId>
-            <version>3.13.6</version>
-        </dependency>
-```
-
-2. 配置Redisson客户端
-   - 使用`@Configuration`注解声明配置类
-   - 使用`@Bean`注解进行第三方Bean注册
-
-```java
-@Configuration
-public class RedissonConfig {
-    @Bean
-    public RedissonClient redissonClient() {
-        // 配置config
-        Config config = new Config();
-        config.useSingleServer().setAddress("redis://127.0.0.1:6379").setPassword("123456");
-        // 创建RedissonClient对象
-        return Redisson.create(config);
-    }
-}
-```
-
-3. 方法说明
-   - `redissonClient.getLock("Lock")`：创建锁
-     - `"Lock"`为锁的名字
-   - `redissonClient.tryLock(1,10,TimeUnit.SECONDS)`：获取锁
-     - 1为获取锁的最大等待时间，**不指定则不进行重试**
-     - 10为锁的自动释放时间
-     - 最后一个参数为时间单位
-   - `redissonClient.unLock()`：释放锁
-
-#### Redisson可重入锁原理
-
-可重入锁**就是同一个线程可以反复获得它拥有的锁**
-
-Redisson使用**Hash进行锁重入次数的存储**
-
-![image-20250921102428234](/screenshot/backend/image-20250921102428234.png)
-
-- 释放锁的时候需要判断重入次数是不是为1
-  - 不是1的话不能释放锁，需要把重入次数减1
-  - 是1的话可以释放锁
-- redisson还会记录锁的名称和线程唯一标识的映射
-  - 当有线程想要获取锁或者释放锁的时候，需要判断这个线程的唯一标识和这个锁对应的线程唯一标识是否一致，**不一致则无法操作**
-
-
-![image-20250921103216710](/screenshot/backend/image-20250921103216710.png)
-
-#### Redisson的锁重试和WatchDog机制
-
-**全流程**
-
-![image-20250921105223591](/screenshot/backend/image-20250921105223591.png)
-
-**锁重试**
-
-- 利用**信号量和PubSub功能**实现**等待，唤醒**，获取锁失败的重试机制
-
-**看门狗机制**
-
-- 获取锁之后开启一个定时任务，这个定时任务每隔一段时间就会去刷新**锁的有效时间**，**避免业务阻塞导致锁超时**
-- 不设置锁的释放时间才会触发
-
-
-
-#### Redis的MultiLock原理
-
-Redisson**保留传统的主从分布式方案**，但将每个Redis节点都作为**独立的节点**
-
-- 用户需要从每一个Redis节点**都拿到锁才能代表成功获取锁**
-- 当有一个节点宕机，此时新的线程想趁虚而入获取锁，**虽然在第一个节点成功获取锁，但在其它节点无法获取锁，最终还是无法获得锁的**
-
-![image-20250921105936534](/screenshot/backend/image-20250921105936534.png)
-
-#### 常见方法
-
-- `@PostConstruct`：这个注解的意思是当前类被初始化就会执行方法里面的逻辑
 
 
 
@@ -1072,6 +794,14 @@ appendfsync everysec
 appendfsync no
 ```
 
+`bgrewriteaof`：对 AOF 日志进行重写，压缩体积，去除冗余命令
+
+- 由后台子进程来完成
+- 重写 AOF 期间，主进程会把命令写到 AOF 缓冲区和 AOF 重写缓冲区
+- 当子进程重写结束，会向主进程发送信号，主进程会调用一个信号处理函数，这个函数将 AOF 重写缓冲区的命令追加到 AOF 文件中
+
+
+
 |                    | RDB                            | AOF                      |
 | ------------------ | ------------------------------ | ------------------------ |
 | **持久化方式**     | 定期对整个内存作快照           | 记录每一次执行的命令     |
@@ -1098,6 +828,12 @@ appendfsync no
 - 数据丢失：主库尚未完成同步就宕机
   - 使用 Raft 等强一致性协议
   - 使用`WAIT`命令，将异步复制变为半同步复制，但代价是写性能骤降
+
+
+**主从模式中从库并不会对过期 key 进行扫描**
+
+- 需要主库发送 DEL 指令同步到从库
+- 或者从库也开启周期删除和惰性删除
 
 #### 全量同步
 
@@ -1172,6 +908,12 @@ Sentinel基于**心跳机制**监测服务状态，每隔1秒向集群每个实�
 
 
 **选取新的master**
+
+**选取新的哨兵Leader**
+
+- 进行投票，一个任期内每个哨兵只能投一票
+- 获得的票数达到 Leader 最低票数则当选为 Leader
+- 由这个**哨兵节点进行主节点选择**
 
 选取**新的主节点的依据**
 
@@ -1742,7 +1484,14 @@ typedef struct zskiplistNode{
 }zskiplistNode;
 ```
 
-特定：
+**节点查询过程**
+
+- 从头节点的最高层开始，逐一遍历每一层，使用跳表节点中的 SDS 类型的元素和元素的权重来进行判断
+  - 如果当前节点的权重**小于**要查找的权重时，就访问**该层上的下一个节点**
+  - 如果当前节点的权重**等于**要查找的权重时，并且当前节点 SDS 类型数据**小于**要查找的数据时，就访问**该层上的下一个节点**
+- 上面两个条件都不满足或者下一个节点为空时，就跳到下一层进行寻找
+
+特点：
 
 - 跳表是一个**双端链表**，节点存score和ele值
 - 节点按照**score排序**，score一样则按照ele字典序排序
@@ -2302,7 +2051,7 @@ Redis的key最好遵循下面的约定：
 - 单个key的value小于**10kb**
 - 对于集合类型的key，建议元素数量小于**1000**
 
-BigKey 的危害
+**BigKey 的危害**
 
 - 阻塞主线程，其它命令排队超时
 - 内存占用严重
@@ -2310,7 +2059,13 @@ BigKey 的危害
 - 持久化与主从同步时会发生阻塞
 - 过期删除时主线程卡死（采用异步释放的方法）
 
-常见命令
+**解决办法**
+
+- 删除时不要直接`DEL`，使用`UNLINK`，异步线程回收内存
+- 读取时不要全量读取，分批迭代
+- 按业务维度拆分大key，让压力分散到不同的节点
+
+**常见命令**
 
 - 使用`redis-cli --bigkeys`
   - 返回Key的**整体统计信息**和**每个数据的Top1的big key**

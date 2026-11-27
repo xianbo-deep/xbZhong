@@ -82,28 +82,92 @@ export default sidebar({
     //   link: "https://ecosystem.vuejs.press/zh/plugins/markdown/revealjs/demo.html",
     // },
   ],
+  "/backend/java/": [
+    { 
+      text: "Java", 
+      icon: "ri:java-fill",
+      link: "Java.md" 
+    }, 
+    { 
+      text: "JVM", 
+      icon: "eos-icons:virtual-guest",
+      link: "JVM.md" 
+    },
+    { 
+      text: "Lock", 
+      icon: "material-symbols:lock-outline",
+      link: "Lock.md" 
+    },
+    { 
+      text: "SpringBoot", 
+      icon: "simple-icons:springboot",
+      link: "Spring.md" 
+    },
+    { 
+      text: "SpringCloud", 
+      icon: "devicon:spring",
+      link: "SpringCloud.md" 
+    },
+    { 
+      text: "SpringAI", 
+      icon: "tabler:ai",
+      link: "SpringAI.md" 
+    },
+    { 
+      text: "LangChain4j", 
+      icon: "simple-icons:langchain",
+      link: "LangChain4j.md" 
+    }
+  ],
+  "/backend/golang/": [
+    { 
+      text: "八股",
+      link: "/backend/golang/formulaic/go.md" 
+    },
+    { 
+      text: "K8s源码", 
+      link: "/backend/golang/k8s/kube-scheduler.md" 
+    },
+    {
+      text: "Go",
+      icon: "logos:go",
+      link: "Go.md"
+    },
+    {
+      text: "Gin",
+      icon: "logos:gin",
+      link: "Gin.md"
+    },
+    {
+      text: "Gorm",
+      icon: "devicon:go",
+      link: "Gorm.md"
+    },
+    {
+      text: "6.824",
+      icon: "iconoir:multi-mac-os-window",
+      link: "6.824.md"
+    },
+    {
+      text: "stdlib",
+      icon: "devicon:go",
+      link: "stdlib.md"
+    }
+  ],
+  "/backend/golang/formulaic/":["go.md","db.md","cn.md","os.md"],
+  "/backend/golang/k8s/": ["kube-scheduler.md", "kube-controller-manager.md"],
   "/backend/":[
     {
-      text: "Java基础",
-      icon: "ri:java-fill",
-      link: "Java.md",
+      text: "Go",
+      icon: "logos:go",
+      link: "/backend/golang/",
       expanded: true,
-      
-      
     },
     {
-      text: "JVM",
-      icon: "eos-icons:virtual-guest",
-      link: "JVM.md",
+      text: "Java",
+      icon: "logos:java",
+      link: "/backend/java/",
       expanded: true,
-      
-    },
-    {
-      text: "常见锁",
-      icon: "material-symbols:lock-outline",
-      link: "Lock.md",
-      expanded: true,
-      
     },
     {
       text: "Redis",
@@ -118,6 +182,12 @@ export default sidebar({
       link: "docker.md",
       expanded: true,
       
+    },
+    {
+      text: "Kubernetes",
+      icon: "devicon:kubernetes",
+      link: "Kubernetes.md",
+      expanded: true,
     },
     {
       text: "RabbitMQ",
@@ -148,40 +218,25 @@ export default sidebar({
       
     },
     {
-      text: "Springboot",
-      icon: "simple-icons:springboot",
-      link: "Spring.md",
-      expanded: true,
-      
-    },
-    {
-      text: "SpringCloud",
-      icon: "devicon:spring",
-      link: "SpringCloud.md",
-      expanded: true,
-      
-    },
-    {
       text: "Dubbo",
       icon: "devicon:apache",
       link: "Dubbo.md",
       expanded: true,
-      
     },
     {
-      text: "SpringAI",
-      icon: "tabler:ai",
-      link: "SpringAI.md",
-      expanded: true,
-      
+      text: "Bash",
+      icon: "mdi:bash",
+      link: "Bash.md",
+      expanded: true
     },
+  ],
+  "/agent/":[
     {
-      text: "Langchain4j",
-      icon: "simple-icons:langchain",
-      link: "LangChain4j.md",
+      text: "八股",
+      icon: "mdi:robot",
+      link: "formulaic.md",
       expanded: true,
-      
-    },
+    }
   ],
   "/me/paper/": ["papers.md"],
   "/me/":[
@@ -200,60 +255,7 @@ export default sidebar({
       link: "interview.md",
     },
   ],
-  "/golang/formulaic/":["go.md","db.md","cn.md","os.md"],
-  "/golang/k8s/": ["kube-scheduler.md", "kube-controller-manager.md"],
-  "/golang/":[
-    {
-      text: "八股",
-      link: "/golang/formulaic/go.md",
-    },
-    {
-      text: "k8s源码学习",
-      link: "k8s/kube-scheduler.md", 
-    },
-    {
-      text: "Go",
-      icon: "logos:go",
-      link: "Go.md",
-      expanded: true, 
-    },
-    {
-      text: "Gin",
-      icon: "logos:gin",
-      link: "Gin.md",
-      expanded: true, 
-    },
-    {
-      text: "Gorm",
-      icon: "devicon:go",
-      link: "Gorm.md",
-      expanded: true, 
-    },
-    {
-      text: "6.824",
-      icon: "iconoir:multi-mac-os-window",
-      link: "6.824.md",
-      expanded: true, 
-    },
-    {
-      text: "Kubernetes",
-      icon: "devicon:kubernetes",
-      link: "Kubernetes.md",
-      expanded: true,
-    },
-    {
-      text: "Bash",
-      icon: "mdi:bash",
-      link: "Bash.md",
-      expanded: true, 
-    },
-    {
-      text: "标准库及框架",
-      icon: "devicon:go",
-      link: "stdlib.md",
-      expanded: true, 
-    },
-  ],
+  
   "/ds/":[
      {
       text: "Acwing",

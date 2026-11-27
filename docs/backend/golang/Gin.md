@@ -3,7 +3,7 @@ title: Gin
 author: xbZhong
 isOriginal: true
 article: true
-category: golang
+category: backend
 timeline: true
 icon: logos:gin
 date: 2025-12-10

@@ -4,7 +4,7 @@ author: xbZhong
 isOriginal: true
 article: true
 timeline: true
-icon: logos:gin
+icon: mdi:bash
 date: 2025-12-19
 ---
 [本页PDF](/pdfs/golang/Bash.pdf)

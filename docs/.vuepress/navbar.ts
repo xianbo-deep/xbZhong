@@ -7,7 +7,7 @@ export default navbar([
   "/dl/",
   "/ds/",
   "/backend/",
-  "/golang/",
+  "/agent/",
   "/coding/",
   "/jottings/",
   "/resource/",

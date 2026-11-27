@@ -3,7 +3,7 @@ title: Gorm
 author: xbZhong
 isOriginal: true
 article: true
-category: golang
+category: backend
 timeline: true
 icon: devicon:go
 date: 2025-12-10

@@ -15,7 +15,7 @@ date: 2025-07-10
 
 | 类型      | 范围                   |
 | --------- | ---------------------- |
-| int       | $[-2^{31},2^{31}]$    |
+| int       | $[-2^{31},2^{31}] $    |
 | long long | $[-2^{63},2^{63} - 1]$ |
 
 基本单位
@@ -44,7 +44,7 @@ date: 2025-07-10
 3. 递归处理左右两端
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 const int N = 1e6 + 10;
 
@@ -88,7 +88,7 @@ int main(){
    - 当访问完任意一个数组后退出循环
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 
 const int N = 1e6 + 10;
@@ -155,6 +155,10 @@ int binary_search2(int l, int r){
 
 ```
 
+做二分题用上面的模板有时需要判断边界条件，因此最好使用STL
+
+同时去找左边界和右边界时需要确定二分什么东西，根据题目去确定边界
+
 ### 浮点数二分
 
 ```c++
@@ -178,8 +182,8 @@ double binary_search(double l, double r){
 - 加法：
 
 ```c++
-##include<iostream>
-##include<vector>
+#include<iostream>
+#include<vector>
 const int N = 1e6 + 10;
 int n;
 using namespace std;
@@ -212,8 +216,8 @@ int main(){
   - $A < B$：算$-(B-A)$
 
 ```c++
-##include<iostream>
-##include<vector>
+#include<iostream>
+#include<vector>
 const int N = 1e6 + 10;
 int n;
 using namespace std;
@@ -284,12 +288,12 @@ vector<int> multi(vector<int> &a,int b){
 
 每次push_back()的值都不会超过两位数，证明如下
 $$
-\begin{aligned}
+\begin{align}
 r_k &= r_{k-1} \% b \\
 r_k &\le b -1 \\
 r_k * 10 &\le (b-1) * 10 \\
 r_k * 10 + a &\le 10b - 1 < 10b
-\end{aligned}
+\end{align}
 $$
 也就是说$r / b$最大是$(10 b -1)/b$，最大到9
 
@@ -339,10 +343,10 @@ void sum(int a[]){
   - 给定二维数组，二维前缀和$S_{ij} = \sum_{m \le i,n\le j}{a_{mn}}$
   - 二维数组从$a[1][1]$开始存储
 
-  - $S_{ij} -S_{in} -S_{mj} + S_{mn}$表示在二维数组里，$(i,j),(m,n),(i,n),(m,j)$围起来的矩形的所有元素的和
+  - $S_{ij} -S_{in} -S_{mj} + S_{mn}$表示在二维数组里，$(i,j)、(m,n)、(i,n)、(m,j)$围起来的矩形的所有元素的和
 
   - $S_{ij} = a_{ij} + S_{i-1,j} + S_{i,j - 1} - S_{i - 1,j - 1}$
-  - $S_{0,1},S_{0,0},S_{1,0}$等都是0
+  - $S_{0,1}、S_{0,0}、S_{1,0}$等都是0
 
 ```c++
 int s[M][N];
@@ -378,7 +382,7 @@ $$
 差分矩阵：$b_{ij}$
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 
 int n,m,q;
@@ -434,6 +438,8 @@ int main(){
 
 ### 位运算
 
+负数的二进制表示是正数**进行逐位取反然后加1**
+
 n的二进制表示中第k位数字是多少
 
 **从0开始算的**
@@ -442,10 +448,54 @@ n的二进制表示中第k位数字是多少
 2. 看个位是几： n & 1
 3. n >> k & 1;
 
-- $lowbit(x)$：返回x的**最右边（最后）**一位1和后面的数字
+- `lowbit(x)`：返回x的**最右边（最后）**一位1和后面的数字
   - x = 1010，返回10
   - x = 101000，返回1000
   - `x & -x`
+
+**常见方法**
+
+- 通过异或找唯一出现一次的数字
+- 判断是否是奇数：看最后一位是否是0
+
+```cpp
+bool isEven(int n) {
+    return (n & 1) == 0; 
+}
+```
+
+- 交换两个数，不用临时变量
+
+```cpp
+int a = 5, b = 3;
+a ^= b;  // a = 5^3
+b ^= a;  // b = 3^(5^3) = 5
+a ^= b;  // a = (5^3)^5 = 3
+```
+
+- 判断是否是2的幂：2的幂的数的二进制表示只有一个1
+
+```cpp
+// 判断 n 是不是 2 的幂
+bool isPowerOfTwo(int n) {
+    return n > 0 && (n & (n - 1)) == 0;
+}
+```
+
+- 统计二进制表示中1的个数：只循环1的个数次
+
+```cpp
+int countBits(int n) {
+    int count = 0;
+    while (n) {
+        n &= n - 1;  // 消除最低位的1
+        count++;
+    }
+    return count;
+}
+```
+
+- **与运算会使数字变小，单调递减；或运算会使数字变大，单调递增**
 
 ### 离散化
 
@@ -464,9 +514,9 @@ n的二进制表示中第k位数字是多少
 - 最后进行区间搜索的时候要先**离散化**
 
 ```c++
-##include<iostream>
-##include<vector>
-##include<algorithm>
+#include<iostream>
+#include<vector>
+#include<algorithm>
 using namespace std;
 
 const int N = 3e5 + 10; // 不仅有插入的点，还有查询的点，离散化后的数组的长度要能容纳插入点和查询的点的长度
@@ -540,9 +590,9 @@ int main(){
 2. 扫描区间，并把区间进行合并
 
 ```c++
-##include<iostream>
-##include<algorithm>
-##include<vector>
+#include<iostream>
+#include<algorithm>
+#include<vector>
 using namespace std;
 const int N = 100010;
 
@@ -599,7 +649,7 @@ int main(){
 **单链表**
 
 ```c++
-##include<iostream>
+#include<iostream>
 
 using namespace std;
 
@@ -677,7 +727,7 @@ int main(){
 **双链表**
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 
 const int N = 100010;
@@ -745,7 +795,7 @@ int main(){
 **先进后出**
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 
 const int N = 100010;
@@ -800,7 +850,7 @@ int main(){
 **先进先出**
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 
 const int N = 100010;
@@ -856,12 +906,12 @@ int main(){
 
 ### 单调栈和单调队列
 
-**单调栈**：给定一个序列，求每一个数左边离他最近的数且比它小在什么地方
+**单调栈**：给定一个序列，求每一个数左边离他最近的数且比它小在什么地方，解决的是**下一个更大/更小元素**类问题
 
 题解出处： https://www.acwing.com/video/5400/
 
 ```c++
-##include<iostream>
+#include<iostream>
 
 using namespace std;
 const int N = 1e5 + 10;
@@ -889,7 +939,7 @@ int main(){
 - 用一个单调（双端）队列维护，每一时刻这个单调队列都是有序的，每移动一次输出一次队头元素，本质上和单调栈思想一致，都是把不可能的答案给去掉
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 
 const int N = 1e6 + 10;
@@ -925,7 +975,7 @@ int main(){
 **队列存值的写法**
 
 ```c++
-##include<iostream>
+#include<iostream>
 
 using namespace std;
 const int N = 1e6 + 10;
@@ -964,17 +1014,12 @@ int main(){
 
 ### KMP
 
-
-
 - 字符串匹配的一种算法，本质上是根据已有信息减少重复匹配。
 - 算法维护一个next数组，存储的是最长的相等真前缀和真后缀的长度。
-  - 真前缀：只包含首字母，不包含尾字母的所有子串
-  - 真后缀：只包含尾字母，不包含首字母的所有子串
-  - 进行next数组初始化时，`i`是前缀末尾，`j`是后缀末尾
 - 当前面n个字符匹配成功，但是第`n + 1`个字符匹配失败，算法将模式串向右滑动`n - next[n]`位，再从第`n+1`位比较
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 
 const int N = 1e6 + 10;
@@ -1025,8 +1070,8 @@ int main(){
 **根节点是空节点，下标（编号）为0**
 
 ```c++
-##include<iostream>
-##include<string.h>
+#include<iostream>
+#include<string.h>
 using namespace std;
 
 const int N = 1e5 + 10;
@@ -1077,7 +1122,7 @@ int main(){
 **最大异或对**
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 
 const int N = 1e5 + 10;
@@ -1145,7 +1190,7 @@ int main(){
 **合并集合**
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 
 const int N = 1e5 + 10;
@@ -1208,10 +1253,7 @@ int main(){
 - 从n/2开始调整
 
 - **向上调整（`up`）**：用于插入或节点值变小时。
-- **向下调整（`down`）**：用于删除或节点值变大时。
-
-```c++
-```
+- **向下调整（`down`）**：用于删除、建堆或节点值变大时。
 
 
 
@@ -1228,8 +1270,8 @@ int main(){
 
 ```c++
 // 开放寻址法
-##include<iostream>
-##include<cstring>
+#include<iostream>
+#include<cstring>
 using namespace std;
 
 const int N = 2e5 + 3; // 用两倍是因为要让每个数都能找到位置，+3是经验设定，可以减少冲突发生的概率
@@ -1269,8 +1311,6 @@ int main(){
 }
 ```
 
-
-
 2. 拉链法
 
    - 开一个一维数组存所有的哈希值
@@ -1281,8 +1321,8 @@ int main(){
 
 ```c++
 // 拉链法
-##include<iostream>
-##include<cstring>
+#include<iostream>
+#include<cstring>
 using namespace std;
 
 const int N = 1e5 + 3; // 找比100000大的最小质数，可以减少冲突出现的概率 
@@ -1347,7 +1387,7 @@ int main(){
   - 这是因为在`h[R]`中，`h[L-1]`其实贡献了高位，但是实际`h[L-1]`是低位，因此要减去右移后的
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 
 const int N = 1e5 + 10;
@@ -1420,11 +1460,38 @@ int main(){
 
 #### priority_queue（优先队列，堆）
 
+**声明**：`priority_queue<T, Container, Compare>`
+
 **默认是大根堆**
 
 - push()：插入元素
 - front()：返回堆顶元素
 - pop()：弹出堆顶元素
+
+可使用`greater<int>`**声明为小根堆**
+
+**自定义排序规则**
+
+- 返回 `true`：表示第一个参数应该排在**后面**（优先级更低）
+- 返回 `false`：表示第一个参数应该排在**前面**（优先级更高）
+
+```cpp
+// 方式1：最大堆（大的优先级高）
+struct MaxHeap {
+    bool operator()(int a, int b) {
+        return a < b;  // 当a<b时，a优先级低于b，所以b先出队
+    }
+};
+
+// 方式2：最小堆（小的优先级高）
+struct MinHeap {
+    bool operator()(int a, int b) {
+        return a > b;  // 当a>b时，a优先级低于b，所以b先出队
+    }
+};
+```
+
+
 
 #### deque（双端队列）
 
@@ -1450,6 +1517,8 @@ int main(){
 
 **不能有重复元素**
 
+**插入、删除、查找时间复杂度是O(logn)**
+
 - size()：查看元素个数
 - empty()：判空
 - clear()：清空
@@ -1464,6 +1533,8 @@ int main(){
 - begin()/end()：第0个数/最后一个数的后面一个数的迭代器
 
 #### map
+
+**插入、删除、查找时间复杂度是O(logn)**
 
 - size()：查看元素个数
 - empty()：判空
@@ -1503,9 +1574,46 @@ int main(){
 
 #### unordered_map、unordered_set、unordered_multiset、unordered_multimap  
 
-**基于哈希表实现，增删改查时间复杂度是O(1)**
+**基于哈希表实现，插入、删除、查找时间复杂度最好是O(1)，最坏是O(n)**
 
 不支持 lower_bound()和upper_bound()
+
+
+
+#### upper_bound和lower_bound
+
+二分查找
+
+- `lower_bound`：返回**大于等于**x最小的数的迭代器
+- `upper_bound`：返回**大于**x最小的数的迭代器
+
+- 支持自定义比较逻辑
+  - `upper_bound(v.begin(), v.end(), timestamp, compareFunc);`
+    - `compareFunc`第1个参数：`value` → 也就是timestamp
+    - `compareFunc`第2个参数：自定义元素
+    - 语义：找到第一个使得`compareFunc`为True的位置
+
+```cpp
+ auto it = upper_bound(
+            v.begin(), v.end(), timestamp,
+            [](int t, const pair<int,string> &p) {
+                return t < p.first; // 找第一个 (pair.first > timestamp)
+            }
+        );
+ auto it = lower_bound(
+            v.begin(), v.end(), timestamp,
+            [](const pair<int,string> &p,int t) {
+                return t > p.first; // 找第一个 (pair.first > timestamp)
+            }
+        );
+
+```
+
+- 注意**入参顺序二者是不相同的**
+  - `lower_bound(v.begin(), v.end(),timestamp,compareFunc);`	
+    - `compareFunc`第1个参数：自定义元素
+    - `compareFunc`第2个参数：`value` → 也就是timestamp
+    - 语义：找到第一个使得`compareFunc`为False的位置
 
 ## 搜索和图论
 
@@ -1518,7 +1626,7 @@ int main(){
 **排列数字**
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 const int N = 10;
 int n,t[N];
@@ -1551,7 +1659,7 @@ int main(){
 **n皇后**
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 
 const int N = 12,M = 2 * N;
@@ -1601,10 +1709,12 @@ int main(){
 
 当所有边的**权重都为1**的时候，才能用BFS
 
+定义vis数组时需要**综合状态**进行考虑，同一个点携带的状态可能是不一样的
+
 **走迷宫**
 
 ```c++
-##include<iostream>
+#include<iostream>
 using namespace std;
 typedef pair<int,int> PII;
 const int N = 110;
@@ -1645,9 +1755,9 @@ int main(){
 **图中点的层次**
 
 ```c++
-##include<iostream>
-##include<queue>
-##include<cstring>
+#include<iostream>
+#include<queue>
+#include<cstring>
 using namespace std;
 const int N = 1e5 + 10;
 int dist[N],e[N],ne[N],h[N],idx;
@@ -1688,7 +1798,9 @@ int main(){
 }
 ```
 
+**多源BFS**
 
+根据题目来决定是否使用
 
 ### 拓扑排序
 
@@ -1697,8 +1809,8 @@ int main(){
 适用于**有向无环图**
 
 ```c++
-##include<iostream>
-##include<cstring>
+#include<iostream>
+#include<cstring>
 using namespace std;
 const int N = 1e5 + 10;
 int n,m;
@@ -1749,6 +1861,8 @@ int main(){
 
 ### 最短路
 
+
+
 ![image-20250714111902028](/screenshot/ds/image-20250714111902028.png)
 
 - **朴素Dijkstra算法**适用于稠密图
@@ -1756,6 +1870,7 @@ int main(){
 - 稀疏图用**邻接表**存
 - 稠密图用**邻接矩阵**存
 - **没有负环**才能用SPFA
+- **Dijkstra算法不走回头路，每个节点只会遍历一次**
 
 **朴素Dijkstra算法**
 
@@ -1763,9 +1878,9 @@ int main(){
 - 用这个点更新其他的路径
 
 ```c++
-##include<iostream>
-##include<cstring>
-##include<algorithm>
+#include<iostream>
+#include<cstring>
+#include<algorithm>
 using namespace std;
 
 const int N = 510,M = 1e5 + 10;
@@ -1817,10 +1932,10 @@ int main(){
 - 用这个点更新其他的路径
 
 ```c++
-##include<iostream>
-##include<cstring>
-##include<algorithm>
-##include<queue>
+#include<iostream>
+#include<cstring>
+#include<algorithm>
+#include<queue>
 using namespace std;
 
 const int N = 2e5 + 10,M = 2e5 + 10;
@@ -1885,9 +2000,9 @@ int main(){
 - 更新过的点放到队列里面，不能重复放，用st数组判断点是否已经放进队列
 
 ```c++
-##include<iostream>
-##include<queue>
-##include<cstring>
+#include<iostream>
+#include<queue>
+#include<cstring>
 using namespace std;
 const int N = 1e5 + 10;
 typedef pair<int,int> PII;
@@ -1946,9 +2061,9 @@ int main(){
   - dist数组并不是用来记录最短路径的，是一个工具数组，因为只要有负权环，dist存的数就会越来越小，因此其初始值也是任意的
 
 ```c++
-##include<iostream>
-##include<queue>
-##include<cstring>
+#include<iostream>
+#include<queue>
+#include<cstring>
 using namespace std;
 const int N = 2010, M = 10010;
 
@@ -2009,9 +2124,9 @@ int main(){
 - 三层循环，最后邻接矩阵存的就是最短路径长度
 
 ```c++
-##include<iostream>
-##include<cstring>
-##include<algorithm>
+#include<iostream>
+#include<cstring>
+#include<algorithm>
 using namespace std;
 
 const int N = 210;
@@ -2047,4 +2162,305 @@ int main(){
     }
 }
 ```
+
+## 树状数组
+
+**把数组拆分成若干个2的幂次大小的块，每个块记录一个前缀和**
+
+使用了`lowbit`操作
+
+```cpp
+int lowbit(int x){
+	return x & -x;
+}
+```
+
+树状数组可以用来存储部分的区间值，具体存的值的**个数多少，要看当前下标的`lowbit`值是多少**
+
+- `lowbit(3) = 1`，那么树状数组`tree[3] = nums[3]`，只存1个值
+- `lowbit(4) = 4`，那么树状数组`tree[4] = nums[4] + nums[3] + nums[2] + nums[1]`，存4个值
+
+**更新**
+
+若需要更新下标`l`的值，则需要从下标`l`开始不断对后续的`tree`进行更新
+
+- 下标更新公式：`k += lowbit(k)`
+
+```cpp
+void update(int k, int delta){
+	while(k < ans.size()){
+        tree[k] += delta;
+        k += lowbit(k);
+	}
+}
+```
+
+**查找**
+
+若要查找`[l,r]`的区间和，需要先把区间端点`l - 1`和`r`的前缀和算出来再进行相减
+
+- 下标更新公式：`k -= lowbit(k)`
+
+```cpp
+int query(int l,int r){
+    // 要算的是l - 1的前缀和
+    l = l - 1;
+    int sum_l = 0, sum_r = 0;
+    while(l > 0){
+        sum_l += tree[l];
+        l -= lowbit(l);
+    }
+    while(r > 0){
+        sum_r += tree[r];
+        r -= lowbit(r);
+    }
+    return sum_r - sum_l;
+}
+```
+
+## 线段树
+
+**把数组递归地拆分成两半，每个节点存储其区间内的聚合信息**
+
+**建树**
+
+- 自底向上构建
+
+```cpp
+void build(int l,int r, int p){
+    if(l == r){
+        seg[p] = arr[l];
+        return;
+    }
+    int mid = (l + r) >> 1;
+    build(l, mid, p * 2);
+    build(mid + 1, r, p * 2 + 1);
+    seg[p] = max(seg[p * 2],seg[p * 2 + 1]);
+}
+```
+
+**查询**
+
+- 将查询区间拆分为多个子区间
+- **查询区间包括管辖区间时**可以直接返回
+
+```cpp
+int query(int L, int R, int l, int r, int p){
+    if(L <= l && r <= R){
+        return seg[p];
+    }
+    int mid = (l + r) >> 1;
+    int ans = 0;
+    if(L <= mid) ans = max(ans, query(L, R, l, mid, p * 2));
+    if(mid < R) ans = max(ans, query(L, R, mid + 1, r, p * 2 + 1));
+    return ans;
+}
+```
+
+**单点更新**
+
+- 自底向上更新
+
+```cpp
+void update(int l, int r, int p, int val, int idx){
+    if(l == r) {
+        seg[p] = val;
+        return;
+    }
+    int mid = (l + r) >> 1;
+    if(idx <= mid) update(l, mid, p * 2, val ,idx);
+    else update(mid + 1, r, p * 2 + 1, val ,idx);
+    seg[p] = max(seg[p * 2],seg[p * 2 + 1]);
+}
+```
+
+
+
+## 最小生成树
+
+### Prim算法
+
+从一个顶点开始，不断加入距离当前集合最近的顶点，使用堆来**优化查找过程**
+
+- 堆中存储节点**到当前最小生成树的距离**
+- 每次插入节点到最小生成树都需要将**插入节点的邻接边和节点插入优先队列**
+
+```cpp
+int prim(vector<vector<pair<int,int>>> &graph,int n){
+    vector<bool> vis(n,false); // 是否访问过
+    priority_queue<pair<int,int>,vector<pair<int,int>>,greater<>> pq; // {权值 节点}
+    pq.push({0,0});
+    int res = 0;
+    int cnt = 0;
+    while(!pq.empty()){
+        auto [w,u] = pq.top(); // 从优先队列获取
+        pq.pop();
+        if(vis[u]) continue;
+        
+        res += w; // 更新答案
+        cnt++;
+        vis[u] = true;
+        for(auto &[v,w] : graph[u]){
+            if(!vis[v]){
+                pq.push({w,v});
+            }
+        }
+    }
+    return (cnt == n) ? res : -1; // 防止不连通
+    
+}
+```
+
+**朴素版**
+
+```cpp
+int prim(vector<vector<int>> &graph,int n){
+    vector<int> dis(n,INT_MAX);
+    vector<bool> vis(n,false);
+    int res = 0;
+    dis[0] = 0;
+    for(int i = 0;i < n;i++){
+        int u = -1;
+        for(int j = 0;j < n;j++){
+            if(!vis[j] && (u == -1 || dis[u] > dis[j])){
+                u = j;
+            }
+        }
+        if(dis[u] == INT_MAX) return -1; // 不连通
+    	vis[u] = true;
+        res += dis[u];
+        
+        for(int v = 0;v < n;v++){
+            if(!vis[v] && graphj[u][v] != INT_MAX && dis[v] > graph[u][v]){
+                dis[v] = graph[u][v];
+            }
+        }
+    }
+    
+    
+    return res;
+}
+```
+
+### Kruskal算法
+
+将边按权重大小进行排序，依次考虑每条边，**使用并查集判断加入这条边会不会与已有的边形成环**，不会则加入，否则跳过
+
+```cpp
+vector<int> f,rank; // 父数组 秩数组
+void init(int n){
+    f.resize(n);
+    rank.resize(n,0);
+    for(int i = 0;i < n;i++){
+        f[i] = i;
+    }
+}
+
+int find(int x){
+    if(f[x] == x) return x;
+    return f[x] = find(f[x]);
+}
+
+bool unite(int x,int y){
+    int rx = find(x);
+    int ry = find(y);
+    if(rx == ry) return false;
+    if(rank[rx] > rank[ry]){
+        f[ry] = rx;
+    } else if(rank[rx] < rank[ry]){
+        f[rx] = ry;
+    } else{
+        f[ry] = rx;
+        rank[rx] ++;
+    }
+	return true;
+}
+
+int kruskal(vector<vector<int>>& edges, int n){
+    init(n);
+    int res = 0; // 答案
+    int cnt = 0; // 已使用的边的条数
+    sort(edges.begin(),edges.end(),[](auto &a,auto &b){
+        return a[0] < b[0];
+    });
+    
+    for(auto edge : edges){
+        int w = edge[0];
+        int u = edge[1],v = edge[2];
+        if(unite(u,v)){
+            res += w;
+            cnt ++;
+            if(cnt == n - 1) break; // 最小生成树只有n - 1条边
+        }
+    }
+    
+    return (cnt == n - 1) ? res : -1; // 不连通返回-1
+}
+```
+
+
+
+### 动态规划
+
+
+
+#### 最大子数组和
+
+使用`Kadane`算法：`dp[i] = max(dp[i - 1] + a[i],a[i]);`
+
+#### 背包问题
+
+
+**压缩成一维dp什么时候进行倒序 or 正序遍历？**
+
+- 判断转移来源状态：是**上一轮旧值还是当前轮新值**
+- 判断转移来源位置：在当前状态**左边还是在右边**
+- **旧值不要被覆盖，新值提前算出来**
+
+##### 0-1背包
+
+**只能是**外层物品，内层容量
+
+物品只能选一次，优化成一维dp时需要倒序遍历
+
+##### 完全背包
+
+外层容量内层物品是排列**（考虑顺序）**
+
+外层物品内层容量是组合**（不考虑顺序）**
+
+物品可以重复选，优化成一维dp正序遍历即可
+
+## 数学
+
+### 埃氏筛
+
+用于快速获取素数
+
+时间复杂度：O(n logn logn)
+
+```cpp
+vector<int> sieve(int n) {
+    vector<bool> isPrime(n + 1, true);
+    vector<int> primes;
+    isPrime[0] = isPrime[1] = false;
+    
+    for (int i = 2; i * i <= n; i++) {
+        if (isPrime[i]) {
+            for (int j = i * i; j <= n; j += i) {
+                isPrime[j] = false;
+            }
+        }
+    }
+    
+    for (int i = 2; i <= n; i++) {
+        if (isPrime[i]) primes.push_back(i);
+    }
+    return primes;
+}
+```
+
+
+
+
 

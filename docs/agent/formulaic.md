@@ -105,9 +105,16 @@ LLM的知识在训练好后就固定了，而 RAG 可以通过构建知识库并
 **核心操作**：近似最近邻搜索（ANN）
 
 
-**核心索引算法**
+#### 核心索引算法
 
-- HNSW
-- IVF
+**HNSW**：召回率最高的 ANN 算法之一，构建的是多层的图结构，查询时从最上层的稀疏图开始导航，逐层收窄范围，最后在底层找到最近邻。
+
+
+![HNSW](C:\Users\zxb\AppData\Roaming\Typora\typora-user-images\image-20261128223322936.png)
+
+
+**IVF**：先对向量做聚类，把相似的向量放到一个桶里，查询时先搜最相关的几个桶，避免全量遍历。
+
+![IVF](C:\Users\zxb\AppData\Roaming\Typora\typora-user-images\image-20261128223441207.png)
 
 ## 工具调用

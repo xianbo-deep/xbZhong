@@ -1475,6 +1475,33 @@ default:
     // 如果以上都没有成功，进入default处理流程
 ```
 
+## IO
+
+go里面不管数据来自哪里，对程序来说都只是一串字节，于是可以抽象出`Reader`和`Writer`两个接口，分别用于读写
+
+用于处理输入输出操作，常用的接口如下：
+
+- `io.Reader`接口：表示一个读取操作，拥有`Read`方法用于从数据源读取数据
+- `io.Writer`接口：表示一个写入操作，拥有`Write`方法用于向目标写入数据
+- `io.Closer`：表示一个关闭操作，拥有`Close`方法释放资源
+- `io.Seeker`接口：表示一个寻址操作，拥有`Seek`方法用于在数据源中定位位置
+
+需要注意的是当字节读到末尾时会返回`io.EOF`
+
+常用函数：
+
+- `io.Copy(dst,src)`：从`src`读到`dst`，自动循环，读到 EOF 自动停止
+- `io.ReadAll(r)`：把所有内容一次性读成一个`[]byte`，大文件使用会撑爆内存，返回字节数组和错误
+- `io.LimitReader(r, n)`：只允许读 n 个字节，防止大数据撑爆内存
+
+### bufio
+
+为了减少`Write`和`Read`频繁调用导致频繁触发系统调用的次数，通过创建一个缓冲区，减少系统调用的次数
+
+bufio分为`bufio.Writer`和`bufio.Reader`
+
+- 在写文件时，缓冲区若满了会自动写入文件，未满时需要手动调用`Flush`方法将缓冲区的数据刷新到文件
+
 ## GoModules
 
 是Go语言的依赖解决方案，解决了**依赖管理问题**
@@ -1580,6 +1607,64 @@ retract (                         // 撤回发布的版本（可选）
 
 - 竟态检测，用于检查共同变量是否被并发读写
 - 开销很大，生产环境一般不常使用
+
+## 测试
+
+文件命名：测试代码文件以`_test.go`结尾，go build 时会自动忽略这些文件
+
+函数签名：要以`Test`开头，如下所示
+
+```go
+func TestXxx(t *testing.T) { ... }
+```
+
+- `t.Errorf()`：记录一条错误信息，但继续执行代码
+- `t.Fatalf()`：记录错误并立刻终止当前测试函数
+- `t.Logf()`：记录日志
+- `t.Run()`：创建子测试
+- `t.Parallel()`：标明测试可以并行
+
+运行命令：使用`go test`，加上`-v`看详细输出
+
+`TestMain`：一次性初始化和清理，测试的入口
+
+```go
+func TestMain(m *testing.M) {
+    setup()
+    code := m.Run() // 跑所有测试
+    teardown()
+    os.Exit(code)
+}
+```
+
+### 基准测试
+
+跑的时候要加`-bench=.`，否则基准测试不会执行
+
+函数名需要`Benchmark`开头
+
+```go
+func BenchmarkAdd(b *testing.B) { ... }
+```
+
+使用`b.Loop()`跑，否则用`b.N`
+
+```go
+func BenchmarkAdd(b *testing.B) {
+    for b.Loop() {
+        Add(1, 2)
+    }
+}
+
+func BenchmarkAdd(b *testing.B) {
+    for i := 0; i < b.N; i++ {
+        Add(1, 2)
+    }
+}
+
+```
+
+
 
 ## 其它补充知识点
 

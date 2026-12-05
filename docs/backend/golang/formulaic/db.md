@@ -516,15 +516,6 @@ create index idx_name on tb_name(column(n));
 
 ### SQL性能分析
 
-#### 查看执行频次
-
-使用下列语句得到SQL语句的执行频次
-
-```sql
-# 跟7个下划线
-show global status like 'Com_______'
-```
-
 #### 慢查询日志
 
 在`/etc/my.cnf`进行配置
@@ -599,6 +590,14 @@ explain select * from tb_name;
 
 首先要开启慢查询日志，并设置慢 SQL 阈值，然后分析慢查询日志，也可以使用 explain 分析执行计划
 
+#### 慢查询优化
+
+1. **SQL语句优化与索引优化**：优化 SQL 语句写法，使用覆盖索引减少回表，优化深度分页
+2. **优化表结构与反范式设计**：适当增加冗余字段，减少多表Join，对字段类型进行优化
+3. **数据库参数与硬件优化**
+4. **架构层面优化**：读写分离（主从复制），引入缓存，使用消息队列异步处理
+5. **数据量很大**：分库分表（垂直或水平拆分），冷热数据分离，引入搜索引擎
+
 ### SQL优化
 
 ##### insert优化
@@ -610,20 +609,6 @@ explain select * from tb_name;
 
 如果一次性需要插入大批量数据，使用`load`指令进行插入
 
-```sql
-# 客户端连接服务端时，加上参数 --local-infile
-mysql --local-infile -u root -p
-
-# 设置全局参数local_infile为1，开启从本地加载文件导入数据的开关
-set global local_infile=1;
-
-# 执行load指令将准备好的数据加载到表结构中
--- local_file: 本地文件路径
--- tb_name: 表名
--- ,: 每一个字段用逗号分隔
--- .: 每一行用'.'分隔
-load data local infile 'local_file' into table 'tb_name' fields terminated by ',' lines terminated by '\n';
-```
 
 ##### 主键优化
 
@@ -666,22 +651,6 @@ create index idx_name on tb_name (age asc,name desc);
 
 - 没有使用覆盖索引造成回表查询
 
-##### group by优化
-
-- `Using temporary`：使用临时表来分组，效率较低
-- `Using index`：直接通过索引返回分组数据，效率较高
-
-**注意**
-
-- 分组操作可以建立索引来提高分组效率
-- 分组操作时，索引使用满足最左前缀法则
-
-##### limit优化
-
-在大数据量的情况下，`limit`分页越往后效率越低
-
-**解决方法**：覆盖索引+子查询
-
 ##### count优化
 
 count的几种用法
@@ -697,9 +666,6 @@ count的几种用法
 
 **效率排序**：`count(字段) < count(主键) < count(1) = count(*)`
 
-##### update优化
-
-InnoDB的行锁是**针对索引**加的锁，如果索引失效或者匹配条件（where）的字段无索引，**行锁会升级成表锁**，降低并发性能
 
 ### 事务
 

@@ -1293,7 +1293,7 @@ kubelet + DRA Driver
 
 ##### 分布式训练
 
-[笔记](dl/llm/LLM.md)
+[笔记](/dl/llm/LLM.md)
 
 
 

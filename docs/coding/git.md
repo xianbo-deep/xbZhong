@@ -47,6 +47,7 @@ date: 2024-08-29
 * `git add`：后面跟文件名，将文件增加到暂存区
 * `git push origin 分支名`：将本地更改推送到远程
   * `git push -u origin 分支名`：将本地更改推送到远程，并将本地分支与远程分支关联
+* `git push origin --delete 分支名`：删除远程分支
 * `git rm --cached`：后面跟文件名，从暂存区删除对应文件
 * `git commit -m "日志信息" 文件名`：日志信息是版本信息
 * `git commit --amend -m`：修改最近一次commit
@@ -55,11 +56,12 @@ date: 2024-08-29
 * `git reset --hard`：所有本地改动都不要，回到最近一次commit的状态
 * `git reset --hard HEAD^`：已经commit了，回退到上一个提交
   * `HEAD~2`：回退两个提交
-* `git branch 分支名`:创建分支
+* `git branch 分支名`：创建分支
 * `git branch (-v)`：查看本地分支
 * `git branch -r`：查看远程分支
 * `git branch -a`：查看本地和远程分支
-* `git branch -D 分支名`：删除本地分支
+* `git branch -m 旧名 新名`：修改分支名
+* `git branch -d 分支名`：删除本地分支
 * `git checkout 分支名`：切换分支
 * `git checkout 文件名`：改了文件，还没add，想恢复原样
 * `git merge 分支名`：把指定的分支合并到当前分支上

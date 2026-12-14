@@ -116,78 +116,51 @@ export default defineClientConfig({
     // State
     // =========================
     let start = 0;
-    let firstReported = false;
-
-    // 去重：短窗口内同 key 只上报一次
     let lastKey = "";
     let lastReportAt = 0;
 
-    // =========================
-    // Lifecycle hooks
-    // =========================
+    // VuePress 挂载前已完成首次导航，首屏需要在挂载时单独上报。
     onMounted(() => {
       ensureVisitorCookie();
+
+      const route = router.currentRoute.value;
+      lastKey = normalizeKey(route);
+      lastReportAt = performance.now();
+
+      const nav = performance.getEntriesByType?.("navigation")?.[0] as
+        | PerformanceNavigationTiming
+        | undefined;
+      // load 事件结束前 duration 可能仍为 0，此时取挂载时的耗时。
+      const latency = Math.round(nav?.duration || lastReportAt);
+
+      // 首屏状态码由 Cloudflare Pages Function 写入。
+      const pageStatus = readCookie("page_status");
+      const status = pageStatus ? Number(pageStatus) : 200;
+      if (pageStatus) clearCookie("page_status");
+      if (readCookie("page_path")) clearCookie("page_path");
+
+      sendCollect(route.path, Number.isFinite(status) ? status : 200, latency);
     });
 
     router.beforeEach((to, from) => {
-      // 如果只是 hash 改变，直接跳过计时（不算一次页面切换）
-      if (to.path === from.path && to.hash !== from.hash) return;
+      if (normalizeKey(to) === normalizeKey(from)) return;
       start = performance.now();
     });
 
-    router.afterEach(async (to, from) => {
-      if (typeof window === "undefined") return;
+    router.afterEach(async (to, from, failure) => {
+      if (typeof window === "undefined" || failure) return;
 
-      // 过滤：只变 hash 不算页面切换（否则会产生 0~1ms 噪声）
-      if (to.path === from.path && to.hash !== from.hash) return;
-
-      // key 去重：解决 /foo -> /foo/、.html 规范化、主题二次 push 等
+      // 忽略锚点变化、路径规范化和短时间内的重复跳转。
       const key = normalizeKey(to);
+      if (key === normalizeKey(from)) return;
       const now = performance.now();
-
-      // 300ms 内同 key 视为同一次点击导致的重复 afterEach
       if (key === lastKey && now - lastReportAt < 300) return;
       lastKey = key;
       lastReportAt = now;
 
-      // ---------- 首屏 ----------
-      if (!firstReported) {
-        firstReported = true;
-
-        // 首屏 latency（Navigation Timing v2）
-        const nav = performance.getEntriesByType?.("navigation")?.[0] as
-          | PerformanceNavigationTiming
-          | undefined;
-        const firstLatency = nav ? Math.round(nav.duration) : 0;
-
-        // 首屏真实 status 从 cookie 拿（由 CF Pages Function 写入）
-        const pageStatus = readCookie("page_status");
-        const status = pageStatus ? Number(pageStatus) : 200;
-
-        // 用完就清掉
-        if (pageStatus) clearCookie("page_status");
-        const pagePath = readCookie("page_path");
-        if (pagePath) clearCookie("page_path");
-
-        sendCollect(to.path, Number.isFinite(status) ? status : 200, firstLatency);
-        return;
-      }
-
-      // ---------- SPA 跳转 ----------
-      // 如果规范化后其实没变，就不报（例如 /foo 与 /foo/ 互转）
-      if (normalizeKey(to) === normalizeKey(from)) return;
-
-      // 等两帧，让渲染更接近“用户看到内容”的时间点
+      const startedAt = start;
       await wait2Frames();
-
-      const latency = start ? Math.round(performance.now() - start) : 0;
-
-      // 极短 latency 兜底过滤（可选，但很有用）
-      // 有些主题/插件会产生 1~2ms 的重复触发，直接当噪声丢掉
-      if (latency >= 0 && latency < 5) {
-        // 如果你不想过滤真实很快的页面，把这段注释掉即可
-        // return;
-      }
+      const latency = startedAt ? Math.round(performance.now() - startedAt) : 0;
 
       // 逻辑 status：路由是否命中（不是 HTTP status，但可用）
       const status = to.matched && to.matched.length > 0 ? 200 : 404;

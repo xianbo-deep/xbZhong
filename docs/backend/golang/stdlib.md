@@ -1601,16 +1601,24 @@ type WaitGroup struct {
   - 如果没找到，可能在`dirty`中，加锁去`dirty`查的同时`misses`++
   - 当`misses`太多，说明大量`key`都在`dirty`，每次查询都要加锁，速率太慢，此时触发升级，把`dirty`整体升级成新的`read`
 - **存储的流程**
-  - 加锁更新`dirty`
+  - 写入时，若key存在，则直接原子更新`entry`的值，不需要加锁；若写入新key，则加锁更新`dirty`
+    - 若写入新key时，`dirty`为nil，则会触发一次**全量浅拷贝（瓶颈所在）**，把`read`里所有未删除的数据复制到新的`dirty`中，然后再写入新key
   - 写太多会对`dirty`进行升级
 - **删除的流程**
   - 主要在`dirty/read`的条目上做标记或删除
+
+**nil和expunged删除状态**
+
+- nil是逻辑删除，当要删除key且key在`read`中时，就会把`entry.p`置为nil
+  - 需要改key时，若在`read`发现对应的`entry.p`是nil，就进行无锁改
+  - 否则则进入`dirty`中进行加锁修改，同时把`entry.p`改为正常状态
+- expunged是更彻底的删除标记，当需要基于`read`重建`dirty`时，`read`中`p == nil`的`entry`会被进一步标记为`expunged`
 
 `sync.Map`（Go 1.24以后）
 
 - 提升了写操作的性能，适用于**写多**的场景
 
-- 使用并发哈希前缀树（HashTrieMap），整棵树只有两种节点
+- 使用**并发哈希前缀树**（HashTrieMap），整棵树只有两种节点
   - `indirect`节点：树的枝干，负责路由
     - 固定16个原子指针子槽位，16这个值是官方权衡的
     - 每个`indirect`节点自带一把锁，用于保护当前节点的子节点变更

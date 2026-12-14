@@ -616,9 +616,9 @@ DNS客户端向上层DNS服务器发起查询，**但不要求这些服务器直
 
 #### HTTP/1.1
 
-**默认都是长连接（Keep-Alive）**
+**默认都是长连接（Keep-Alive）**，除非一方明确表示要关闭
 
-只要客户端和服务端任意一端就没有断开连接，就保持TCP连接状态
+只要客户端和服务端任意一端就没有断开连接，就保持TCP连接状态，也就意味着可以在一条TCP连接上发送多次请求，而无需像 HTTP/1.0 那样每发送一次请求就建立一次 TCP 连接
 
 **请求流水线**
 
@@ -745,7 +745,11 @@ QUIC也支持在同一条连接上并发传输多个 Stream，每个Stream可以
 10. 客户端发送`Client Finished`完成消息
 11. 服务端发送`Finished`消息
 
-**TLS1.3将握手往返次数从2次减少到1次，显著降低了延迟，会话密钥都是由对方公钥加上自己的私钥和公钥生成的**
+**TLS1.3**
+
+- 将握手从 2-RTT 降到 1-RTT，甚至是 0-RTT
+- 取消 TLS 1.2 的静态 RSA 密钥交换，密钥交换时时都使用临时私钥
+- 握手过程加密，防止信息泄露
 
 **握手总结**
 
@@ -753,7 +757,7 @@ QUIC也支持在同一条连接上并发传输多个 Stream，每个Stream可以
 - ECDHE算法下，双方各自生成一个临时的密钥对，交换公钥，然后各自用自己的私钥 + 对方的公钥计算出预主密钥
   - 双方约定好并交换公开参数
   - 根据私钥和公开参数算出各自公钥
-  - 发送公钥，根据私钥和公钥算出预主密钥
+  - 发送公钥，根据自己的私钥和对方的公钥算出预主密钥
 - 后续的信息传输使用**会话密钥**
 
 ![image-20251012195424252](/screenshot/backend/image-20251012195424252.png)
@@ -886,22 +890,57 @@ rpc的一种实现方法，由Google实现
 
 - 支持多种语言
 - 基于IDL文件定义服务
-- 基于HTTP2设计
+- 基于HTTP2设计，支持多路复用，流式传输
 - 序列化支持`Protocol Buffer`和`JSON`
   - `PB`使用`.proto`文件定义**数据结构和接口规范**，使用自带的编译器为**多种编程语言**生成对应的代码
     - 包括**消息结构体、客户端和服务端接口代码**
-  - `protobuf`比`JSON`小3-10倍，解析速度快5-20倍左右
+  - `protobuf`是**二进制序列化**，比`JSON`**小3-10倍**，解析速度**快5-20倍左右**
 - 支持拦截器：**Unary interceptor**（一元）和**Stream interceptor**（流式）
+  - **拦截器可以看成grpc的中间件**
 - `metadata`，元数据，类似HTTP的header，可以存放`token`、`rid`等
+- **存根**：是`protoc`生成的本地替身，代码可以直接调用这个替身下的函数，其负责把调用翻译成网络请求
 
 **通信模式**
 
 - 一元RPC（`Unary RPC`）：客户端发送**单个请求**，服务器返回**单个响应**
 - 服务端流式RPC（`Server Streaming RPC`）：客户端发送**单个请求**，服务器返回**多个响应（数据流）**
 - 客户端流式RPC（`Client Streaming RPC`）：客户端发送**多个请求（数据流）**，服务端返回**单个响应**
-
 - 双向流式RPC（`Bidrectional Streaming RPC`）：客户端和服务端都可以发送**多个请求/响应**
 
+
+需要自己手写`.proto`文件，并交由`protoc`进行翻译，生成对应开发语言的代码
+
+```protobuf
+syntax = "proto3";               // 指定语法版本
+
+package user;                   // proto包名
+
+option go_package = "./userpb"; // 生成代码放到 ./userpb 目录，包名 userpb
+
+// 定义消息
+message GetUserRequest {
+  string user_id = 1;           // 1 是字段编号 不是值
+}
+
+message GetUserResponse {
+  string user_id = 1;
+  string name = 2;
+  int32 age = 3;
+}
+
+// 定义服务
+// 需要实现流式则只需要在请求体或者响应体前加 stream 关键字
+
+/*
+service UserService {
+  rpc GetUser (stream GetUserRequest) returns (stream GetUserResponse);
+}
+*/
+
+service UserService {
+  rpc GetUser (GetUserRequest) returns (GetUserResponse);
+}
+```
 
 
 ### HMAC
